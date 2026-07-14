@@ -1,0 +1,4 @@
+-- Phase 8 Search
+-- Search uses existing PostgreSQL indexes and Prisma queries for MVP.
+-- This migration seeds the permission through prisma/seed.ts and reserves the search layer
+-- for future Elasticsearch/Meilisearch/Typesense replacement behind SearchService.

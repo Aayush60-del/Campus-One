@@ -1,0 +1,3 @@
+-- Phase 9 Admin, Reports, and Analytics
+-- Adds admin.access and analytics.read permissions through prisma/seed.ts.
+-- Report moderation reuses the existing Report table and adds service/controller workflows.

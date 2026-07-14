@@ -1,0 +1,920 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+}
+
+enum RoleName {
+  STUDENT
+  CLUB_ADMIN
+  MODERATOR
+  CAMPUS_ADMIN
+  SUPER_ADMIN
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  REFRESH
+}
+
+enum OtpPurpose {
+  LOGIN
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  LOGOUT_ALL
+  TOKEN_REFRESH
+  PASSWORD_RESET
+  EMAIL_VERIFY
+  ROLE_UPDATE
+  STATUS_UPDATE
+  PROFILE_UPDATE
+  PROFILE_AVATAR_UPDATE
+  MEDIA_UPLOAD
+  MEDIA_DELETE
+  LOST_ITEM_CREATE
+  LOST_ITEM_UPDATE
+  LOST_ITEM_DELETE
+  LOST_ITEM_STATUS_UPDATE
+  LOST_ITEM_CLAIM_CREATE
+  LOST_ITEM_CLAIM_REVIEW
+  LOST_ITEM_BOOKMARK_CREATE
+  LOST_ITEM_BOOKMARK_DELETE
+  MARKETPLACE_LISTING_CREATE
+  MARKETPLACE_LISTING_UPDATE
+  MARKETPLACE_LISTING_DELETE
+  MARKETPLACE_LISTING_STATUS_UPDATE
+  MARKETPLACE_LISTING_MEDIA_ATTACH
+  MARKETPLACE_LISTING_SAVE_CREATE
+  MARKETPLACE_LISTING_SAVE_DELETE
+  EVENT_CREATE
+  EVENT_UPDATE
+  EVENT_DELETE
+  EVENT_PUBLISH
+  EVENT_CANCEL
+  EVENT_MEDIA_ATTACH
+  EVENT_REGISTRATION_CREATE
+  EVENT_REGISTRATION_CANCEL
+  EVENT_BOOKMARK_CREATE
+  EVENT_BOOKMARK_DELETE
+  CHAT_CREATE
+  CHAT_UPDATE
+  CHAT_PARTICIPANT_ADD
+  CHAT_PARTICIPANT_REMOVE
+  MESSAGE_CREATE
+  MESSAGE_UPDATE
+  MESSAGE_DELETE
+  MESSAGE_READ
+  MESSAGE_DELIVERED
+  NOTIFICATION_CREATE
+  NOTIFICATION_READ
+  NOTIFICATION_READ_ALL
+  NOTIFICATION_PREFERENCES_UPDATE
+  DEVICE_TOKEN_REGISTER
+  DEVICE_TOKEN_REVOKE
+  REPORT_CREATE
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  CAMPUS_ONLY
+  PRIVATE
+}
+
+enum MediaOwnerType {
+  PROFILE
+  USER_AVATAR
+  LOST_ITEM
+  MARKETPLACE_LISTING
+  EVENT
+  MESSAGE
+  CLUB
+  NOTE
+  UNASSIGNED
+}
+
+enum MediaStatus {
+  ACTIVE
+  DELETED
+}
+
+enum LostFoundType {
+  LOST
+  FOUND
+}
+
+enum LostFoundStatus {
+  OPEN
+  CLAIMED
+  RESOLVED
+  EXPIRED
+  REMOVED
+}
+
+enum LostItemClaimStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum MarketplaceListingStatus {
+  ACTIVE
+  SOLD
+  RESERVED
+  EXPIRED
+  REMOVED
+}
+
+enum MarketplaceListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+  POOR
+}
+
+enum BookmarkTargetType {
+  LOST_ITEM
+  MARKETPLACE_LISTING
+  EVENT
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+  REMOVED
+}
+
+enum EventVisibility {
+  PUBLIC
+  CAMPUS_ONLY
+  PRIVATE
+}
+
+enum EventRegistrationStatus {
+  REGISTERED
+  CANCELLED
+  WAITLISTED
+}
+
+enum ChatType {
+  DIRECT
+  GROUP
+  SUPPORT
+}
+
+enum ChatParticipantRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  SYSTEM
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+  DELETED
+}
+
+enum ReportTargetType {
+  USER
+  LOST_ITEM
+  MARKETPLACE_LISTING
+  EVENT
+  MESSAGE
+  COMMENT
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  REJECTED
+}
+
+enum NotificationType {
+  SYSTEM
+  CHAT
+  EVENT
+  MARKETPLACE
+  LOST_FOUND
+  SECURITY
+  REPORT
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  PUSH
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum DevicePlatform {
+  WEB
+  ANDROID
+  IOS
+}
+
+model User {
+  id              String       @id @default(uuid()) @db.Uuid
+  email           String       @unique
+  phone           String?      @unique
+  passwordHash    String?
+  fullName        String
+  username        String?      @unique
+  authProvider    AuthProvider @default(EMAIL)
+  googleId        String?      @unique
+  status          UserStatus   @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  lastActiveAt    DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  profile            Profile?
+  roles              UserRole[]
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+  otpCodes           OtpCode[]
+  mediaUploads       Media[]             @relation("MediaUploader")
+  auditLogs          AuditLog[]          @relation("AuditActor")
+  lostItems           LostItem[]             @relation("LostItemOwner")
+  lostItemClaims      LostItemClaim[]        @relation("LostItemClaimant")
+  marketplaceListings MarketplaceListing[]   @relation("MarketplaceSeller")
+  eventsOrganized      Event[]                @relation("EventOrganizer")
+  eventRegistrations   EventRegistration[]
+  savedListings       SavedListing[]
+  bookmarks           Bookmark[]
+  reportsCreated      Report[]              @relation("ReportReporter")
+  reportsResolved    Report[]           @relation("ReportResolver")
+  chatsCreated      Chat[]             @relation("ChatCreator")
+  chatParticipants  ChatParticipant[]
+  messagesSent      Message[]          @relation("MessageSender")
+  messageReceipts   MessageReceipt[]
+  notifications        Notification[]
+  notificationPreference NotificationPreference?
+  deviceTokens         DeviceToken[]
+
+  @@index([status])
+  @@index([authProvider])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        RoleName @unique
+  description String?
+  isSystem    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  roleId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  id           String   @id @default(uuid()) @db.Uuid
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @db.Uuid
+  tokenHash         String    @unique
+  sessionId         String    @db.Uuid
+  tokenFamily       String    @db.Uuid
+  deviceId          String?
+  ipAddress         String?
+  userAgent         String?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?   @db.Uuid
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedByToken RefreshToken?  @relation("TokenReplacement", fields: [replacedByTokenId], references: [id])
+  replaces        RefreshToken[] @relation("TokenReplacement")
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([tokenFamily])
+  @@index([expiresAt])
+  @@index([revokedAt])
+}
+
+model VerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  type      TokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String?    @db.Uuid
+  email      String
+  otpHash    String
+  purpose    OtpPurpose
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([consumedAt])
+}
+
+model Profile {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @unique @db.Uuid
+  collegeName    String?
+  universityName String?
+  campusName     String?
+  department     String?
+  course         String?
+  branch         String?
+  year           Int?
+  semester       Int?
+  rollNumber     String?
+  graduationYear Int?
+  bio            String?           @db.VarChar(500)
+  skills         String[]          @default([])
+  interests      String[]          @default([])
+  socialLinks    Json?
+  visibility     ProfileVisibility @default(CAMPUS_ONLY)
+  avatarMediaId  String?           @unique @db.Uuid
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarMedia Media? @relation("ProfileAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+
+  @@index([collegeName])
+  @@index([department])
+  @@index([branch])
+  @@index([graduationYear])
+  @@index([visibility])
+  @@index([deletedAt])
+}
+
+model Media {
+  id           String         @id @default(uuid()) @db.Uuid
+  uploadedById String         @db.Uuid
+  ownerType    MediaOwnerType @default(UNASSIGNED)
+  ownerId      String?        @db.Uuid
+  status       MediaStatus    @default(ACTIVE)
+  url          String
+  secureUrl    String
+  publicId     String         @unique
+  resourceType String
+  mimeType     String
+  format       String?
+  originalName String?
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  folder       String?
+  checksum     String?
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+
+  uploadedBy     User     @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  profileAvatar  Profile? @relation("ProfileAvatar")
+
+  @@index([uploadedById])
+  @@index([ownerType, ownerId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model LostItem {
+  id                String          @id @default(uuid()) @db.Uuid
+  ownerId           String          @db.Uuid
+  type              LostFoundType
+  title             String          @db.VarChar(120)
+  description       String          @db.VarChar(2000)
+  category          String          @db.VarChar(80)
+  locationName      String          @db.VarChar(160)
+  locationDetail    String?         @db.VarChar(300)
+  dateOccurred      DateTime
+  status            LostFoundStatus @default(OPEN)
+  contactPreference String?         @db.VarChar(120)
+  rewardAmount      Decimal?        @db.Decimal(10, 2)
+  claimInstructions String?         @db.VarChar(1000)
+  tags              String[]        @default([])
+  viewCount         Int             @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+
+  owner     User            @relation("LostItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  claims    LostItemClaim[]
+  bookmarks Bookmark[]
+  reports   Report[]
+
+  @@index([ownerId])
+  @@index([type, status])
+  @@index([category])
+  @@index([locationName])
+  @@index([dateOccurred])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model LostItemClaim {
+  id           String              @id @default(uuid()) @db.Uuid
+  itemId       String              @db.Uuid
+  claimantId   String              @db.Uuid
+  message      String              @db.VarChar(1000)
+  contactEmail String?             @db.VarChar(254)
+  contactPhone String?             @db.VarChar(30)
+  status       LostItemClaimStatus @default(PENDING)
+  reviewedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  deletedAt    DateTime?
+
+  item     LostItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimant User     @relation("LostItemClaimant", fields: [claimantId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, claimantId])
+  @@index([itemId])
+  @@index([claimantId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+
+model MarketplaceListing {
+  id             String                      @id @default(uuid()) @db.Uuid
+  sellerId       String                      @db.Uuid
+  title          String                      @db.VarChar(140)
+  description    String                      @db.VarChar(2000)
+  category       String                      @db.VarChar(80)
+  price          Decimal                     @db.Decimal(10, 2)
+  condition      MarketplaceListingCondition
+  status         MarketplaceListingStatus    @default(ACTIVE)
+  locationName   String                      @db.VarChar(160)
+  locationDetail String?                     @db.VarChar(300)
+  isNegotiable   Boolean                     @default(true)
+  tags           String[]                    @default([])
+  viewCount      Int                         @default(0)
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  deletedAt      DateTime?
+
+  seller        User           @relation("MarketplaceSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  savedListings SavedListing[]
+  bookmarks     Bookmark[]
+  reports       Report[]
+
+  @@index([sellerId])
+  @@index([status])
+  @@index([category])
+  @@index([condition])
+  @@index([price])
+  @@index([locationName])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+
+model Event {
+  id                   String          @id @default(uuid()) @db.Uuid
+  organizerId          String          @db.Uuid
+  title                String          @db.VarChar(160)
+  description          String          @db.VarChar(3000)
+  category             String          @db.VarChar(80)
+  venue                String          @db.VarChar(180)
+  venueDetail          String?         @db.VarChar(300)
+  startAt              DateTime
+  endAt                DateTime
+  registrationDeadline DateTime?
+  capacity             Int?
+  status               EventStatus     @default(DRAFT)
+  visibility           EventVisibility @default(CAMPUS_ONLY)
+  isPaid               Boolean         @default(false)
+  price                Decimal?        @db.Decimal(10, 2)
+  externalUrl          String?         @db.VarChar(500)
+  tags                 String[]        @default([])
+  viewCount            Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  deletedAt            DateTime?
+
+  organizer     User                @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  registrations EventRegistration[]
+  bookmarks     Bookmark[]
+  reports       Report[]
+
+  @@index([organizerId])
+  @@index([status])
+  @@index([visibility])
+  @@index([category])
+  @@index([startAt])
+  @@index([registrationDeadline])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model EventRegistration {
+  id          String                  @id @default(uuid()) @db.Uuid
+  eventId     String                  @db.Uuid
+  userId      String                  @db.Uuid
+  status      EventRegistrationStatus @default(REGISTERED)
+  registeredAt DateTime               @default(now())
+  cancelledAt DateTime?
+  metadata    Json?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  deletedAt   DateTime?
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+  @@index([status])
+  @@index([registeredAt])
+  @@index([deletedAt])
+}
+
+
+model Chat {
+  id            String    @id @default(uuid()) @db.Uuid
+  type          ChatType
+  title         String?   @db.VarChar(120)
+  createdById   String?   @db.Uuid
+  lastMessageId String?   @db.Uuid
+  lastMessageAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  createdBy    User?             @relation("ChatCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@index([type])
+  @@index([createdById])
+  @@index([lastMessageAt])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model ChatParticipant {
+  id                String              @id @default(uuid()) @db.Uuid
+  chatId            String              @db.Uuid
+  userId            String              @db.Uuid
+  role              ChatParticipantRole @default(MEMBER)
+  joinedAt          DateTime            @default(now())
+  leftAt            DateTime?
+  mutedUntil        DateTime?
+  lastReadMessageId String?             @db.Uuid
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  deletedAt         DateTime?
+
+  chat            Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessage Message? @relation("ParticipantLastRead", fields: [lastReadMessageId], references: [id], onDelete: SetNull)
+
+  @@unique([chatId, userId])
+  @@index([chatId])
+  @@index([userId])
+  @@index([role])
+  @@index([leftAt])
+  @@index([deletedAt])
+}
+
+model Message {
+  id               String        @id @default(uuid()) @db.Uuid
+  chatId           String        @db.Uuid
+  senderId         String        @db.Uuid
+  type             MessageType   @default(TEXT)
+  content          String?       @db.VarChar(4000)
+  replyToMessageId String?       @db.Uuid
+  status           MessageStatus @default(SENT)
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  chat          Chat              @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender        User              @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo       Message?          @relation("MessageReplies", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies       Message[]         @relation("MessageReplies")
+  receipts      MessageReceipt[]
+  readByParticipants ChatParticipant[] @relation("ParticipantLastRead")
+  reports       Report[]
+
+  @@index([chatId, createdAt])
+  @@index([senderId])
+  @@index([replyToMessageId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model MessageReceipt {
+  id          String    @id @default(uuid()) @db.Uuid
+  messageId   String    @db.Uuid
+  userId      String    @db.Uuid
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+  @@index([deliveredAt])
+  @@index([readAt])
+}
+
+model SavedListing {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  listingId String    @db.Uuid
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@index([userId])
+  @@index([listingId])
+  @@index([deletedAt])
+}
+
+model Bookmark {
+  id         String             @id @default(uuid()) @db.Uuid
+  userId     String             @db.Uuid
+  targetType BookmarkTargetType
+  targetId   String             @db.Uuid
+  lostItemId String?            @db.Uuid
+  marketplaceListingId String?  @db.Uuid
+  eventId    String?            @db.Uuid
+  createdAt  DateTime           @default(now())
+  deletedAt  DateTime?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lostItem LostItem? @relation(fields: [lostItemId], references: [id], onDelete: Cascade)
+  marketplaceListing MarketplaceListing? @relation(fields: [marketplaceListingId], references: [id], onDelete: Cascade)
+  event    Event?    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId])
+  @@index([userId])
+  @@index([targetType, targetId])
+  @@index([lostItemId])
+  @@index([marketplaceListingId])
+  @@index([eventId])
+  @@index([deletedAt])
+}
+
+model Report {
+  id           String           @id @default(uuid()) @db.Uuid
+  reporterId   String           @db.Uuid
+  targetType   ReportTargetType
+  targetId     String           @db.Uuid
+  lostItemId   String?          @db.Uuid
+  marketplaceListingId String?  @db.Uuid
+  eventId      String?          @db.Uuid
+  messageId    String?          @db.Uuid
+  reason       String           @db.VarChar(120)
+  description  String?          @db.VarChar(1200)
+  status       ReportStatus     @default(PENDING)
+  resolvedById String?          @db.Uuid
+  resolvedAt   DateTime?
+  metadata     Json?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  deletedAt    DateTime?
+
+  reporter   User      @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy User?     @relation("ReportResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  lostItem   LostItem? @relation(fields: [lostItemId], references: [id], onDelete: Cascade)
+  marketplaceListing MarketplaceListing? @relation(fields: [marketplaceListingId], references: [id], onDelete: Cascade)
+  event      Event?    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  message    Message?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId])
+  @@index([targetType, targetId])
+  @@index([lostItemId])
+  @@index([marketplaceListingId])
+  @@index([eventId])
+  @@index([messageId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+
+model Notification {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  type           NotificationType
+  title          String           @db.VarChar(160)
+  body           String           @db.VarChar(1000)
+  data           Json             @default("{}")
+  idempotencyKey String?          @unique @db.VarChar(180)
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([type])
+  @@index([createdAt])
+  @@index([deletedAt])
+}
+
+model NotificationDelivery {
+  id                String                     @id @default(uuid()) @db.Uuid
+  notificationId    String                     @db.Uuid
+  channel           NotificationChannel
+  status            NotificationDeliveryStatus @default(PENDING)
+  providerMessageId String?                    @db.VarChar(255)
+  error             String?                    @db.VarChar(1000)
+  sentAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId])
+  @@index([channel])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model NotificationPreference {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @unique @db.Uuid
+  inAppEnabled       Boolean  @default(true)
+  pushEnabled        Boolean  @default(true)
+  emailEnabled       Boolean  @default(true)
+  chatEnabled        Boolean  @default(true)
+  eventEnabled       Boolean  @default(true)
+  marketplaceEnabled Boolean  @default(true)
+  lostFoundEnabled   Boolean  @default(true)
+  securityEnabled    Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DeviceToken {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  platform       DevicePlatform
+  tokenHash      String         @unique @db.VarChar(128)
+  tokenEncrypted String         @db.Text
+  deviceId       String?        @db.VarChar(120)
+  appVersion     String?        @db.VarChar(120)
+  ipAddress      String?        @db.VarChar(80)
+  userAgent      String?        @db.VarChar(500)
+  lastSeenAt     DateTime       @default(now())
+  revokedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([platform])
+  @@index([deviceId])
+  @@index([lastSeenAt])
+  @@index([revokedAt])
+  @@index([deletedAt])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  actorId    String?     @db.Uuid
+  action     AuditAction
+  entityType String
+  entityId   String?
+  oldValue   Json?
+  newValue   Json?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

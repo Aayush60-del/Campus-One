@@ -1,0 +1,15 @@
+export enum ReportTargetTypeValue {
+  USER = 'USER',
+  LOST_ITEM = 'LOST_ITEM',
+  MARKETPLACE_LISTING = 'MARKETPLACE_LISTING',
+  EVENT = 'EVENT',
+  MESSAGE = 'MESSAGE',
+  COMMENT = 'COMMENT',
+}
+
+export enum ReportStatusValue {
+  PENDING = 'PENDING',
+  REVIEWING = 'REVIEWING',
+  RESOLVED = 'RESOLVED',
+  REJECTED = 'REJECTED',
+}

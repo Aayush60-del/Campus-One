@@ -1,0 +1,41 @@
+import Joi from 'joi';
+import { Environment } from '@/common/enums/environment.enum';
+
+export const envValidationSchema = Joi.object({
+  NODE_ENV: Joi.string()
+    .valid(Environment.Development, Environment.Test, Environment.Staging, Environment.Production)
+    .default(Environment.Development),
+  APP_NAME: Joi.string().default('CampusOne'),
+  APP_PORT: Joi.number().port().default(5000),
+  API_PREFIX: Joi.string().default('/api/v1'),
+  APP_URL: Joi.string().uri().required(),
+  CLIENT_URL: Joi.string().uri().required(),
+  DATABASE_URL: Joi.string().required(),
+  REDIS_HOST: Joi.string().required(),
+  REDIS_PORT: Joi.number().port().default(6379),
+  REDIS_PASSWORD: Joi.string().allow('').optional(),
+  REDIS_DB: Joi.number().integer().min(0).default(0),
+  JWT_ACCESS_SECRET: Joi.string().min(32).required(),
+  JWT_REFRESH_SECRET: Joi.string().min(32).required(),
+  JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: Joi.string().default('30d'),
+  CORS_ORIGIN: Joi.string().required(),
+  RATE_LIMIT_TTL: Joi.number().integer().min(1).default(60),
+  RATE_LIMIT_LIMIT: Joi.number().integer().min(1).default(100),
+  SWAGGER_ENABLED: Joi.boolean().truthy('true').falsy('false').default(true),
+  GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
+  EMAIL_OTP_EXPIRES_IN: Joi.string().default('10m'),
+  PASSWORD_RESET_EXPIRES_IN: Joi.string().default('15m'),
+  EMAIL_VERIFICATION_EXPIRES_IN: Joi.string().default('24h'),
+  ACCESS_TOKEN_BLACKLIST_PREFIX: Joi.string().default('auth:blacklist:access'),
+  CLOUDINARY_CLOUD_NAME: Joi.string().allow('').optional(),
+  CLOUDINARY_API_KEY: Joi.string().allow('').optional(),
+  CLOUDINARY_API_SECRET: Joi.string().allow('').optional(),
+  CLOUDINARY_FOLDER: Joi.string().default('campusone'),
+  MAX_IMAGE_UPLOAD_SIZE_BYTES: Joi.number().integer().min(1024).default(5242880),
+  FIREBASE_PROJECT_ID: Joi.string().allow('').optional(),
+  FIREBASE_CLIENT_EMAIL: Joi.string().allow('').optional(),
+  FIREBASE_PRIVATE_KEY: Joi.string().allow('').optional(),
+  RESEND_API_KEY: Joi.string().allow('').optional(),
+  MAIL_FROM: Joi.string().allow('').optional(),
+});

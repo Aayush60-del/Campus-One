@@ -1,0 +1,10 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../core/theme/app_theme.dart';
+import '../data/models/models.dart';
+import '../state/providers.dart';
+import '../widgets/common_widgets.dart';
+
+class EventsScreen extends ConsumerWidget{const EventsScreen({super.key});@override Widget build(BuildContext context,WidgetRef ref){final async=ref.watch(eventsProvider);return Scaffold(appBar:AppBar(title:const Text('Campus Events')),body:RefreshIndicator(onRefresh:()=>ref.refresh(eventsProvider.future),child:async.when(loading:()=>const Center(child:CircularProgressIndicator()),error:(e,_)=>ErrorState(error:e,retry:()=>ref.invalidate(eventsProvider)),data:(items)=>ListView(padding:const EdgeInsets.all(20),children:[SearchField(hint:'Search events...'),const SizedBox(height:18),...items.map((event)=>Padding(padding:const EdgeInsets.only(bottom:14),child:_EventCard(event)))]))));}}
+class _EventCard extends ConsumerWidget{final CampusEvent event;const _EventCard(this.event);@override Widget build(BuildContext context,WidgetRef ref)=>Card(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Thumbnail(imageUrl:event.imageUrl,icon:Icons.celebration_outlined,size:double.infinity),Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Pill(event.category),const SizedBox(height:9),Text(event.title,style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:8),Row(children:[const Icon(Icons.calendar_today_outlined,size:16,color:AppColors.muted),const SizedBox(width:6),Text(DateFormat('EEE, d MMM • h:mm a').format(event.startAt),style:const TextStyle(color:AppColors.muted))]),const SizedBox(height:6),Row(children:[const Icon(Icons.location_on_outlined,size:16,color:AppColors.muted),const SizedBox(width:6),Text(event.venue,style:const TextStyle(color:AppColors.muted))]),const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton.tonal(onPressed:()=>ref.read(eventsRepositoryProvider).register(event.id),child:const Text('Register')))]))]));}
